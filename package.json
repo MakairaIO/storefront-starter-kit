@@ -89,6 +89,9 @@
     "svgstore-cli": "^2.0.1",
     "typescript": "^5.0.0"
   },
+  "overrides": {
+    "@makaira/storefront-types": "1.10.1"
+  },
   "sideEffects": [
     "*.css"
   ],

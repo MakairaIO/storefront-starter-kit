@@ -40,15 +40,21 @@ export default function Actions(props) {
   )
 
   useEffect(() => {
-    if (isLoginBoxVisible) {
-      window.addEventListener('click', hideLoginBox)
+    const hideBox = isLoginBoxVisible
+      ? hideLoginBox
+      : isCartBoxVisible
+        ? hideCartBox
+        : null
 
-      return () => window.removeEventListener('click', hideLoginBox)
-    }
-    if (isCartBoxVisible) {
-      window.addEventListener('click', hideCartBox)
+    if (!hideBox) return
 
-      return () => window.removeEventListener('click', hideCartBox)
+    // React 18 runs this effect before the click that opened the box reaches
+    // window, so listen from the next tick or that click closes it again.
+    const timeout = setTimeout(() => window.addEventListener('click', hideBox))
+
+    return () => {
+      clearTimeout(timeout)
+      window.removeEventListener('click', hideBox)
     }
   }, [isLoginBoxVisible, isCartBoxVisible, hideLoginBox, hideCartBox])
 

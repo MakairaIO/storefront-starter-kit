@@ -117,6 +117,9 @@ function ShopifyAuthProvider({ children }) {
     window.location.href = '/'
   }, [])
 
+  // Create the client once: ShopProvider subscribes to the cart events of the
+  // first client only, so a new instance after login would leave the header
+  // cart stale. The client doesn't use the customer token.
   const shopClient = useMemo(() => {
     return new StorefrontShopAdapterShopify({
       url:
@@ -126,7 +129,7 @@ function ShopifyAuthProvider({ children }) {
         process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN ||
         process.env.STOREFRONT_API_KEY,
     })
-  }, [accessToken])
+  }, [])
 
   return (
     <ShopifyAuthContext.Provider
