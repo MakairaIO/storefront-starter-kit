@@ -28,7 +28,10 @@ const pageComponents = {
   'makaira-productgroup': DetailPage,
 }
 
-const MAKAIRA_PAGE_EDITOR_VERSION = '1.0'
+// Version of the page editor preview this storefront supports.
+// - 1.0: shows the page data sent by the editor
+// - 1.1: a click on a content element opens its edit form in the editor
+const MAKAIRA_PAGE_EDITOR_VERSION = '1.1'
 
 const isAllowedPreviewOrigin = (origin) => {
   if (origin === process.env.NEXT_PUBLIC_MAKAIRA_API_URL) return true
@@ -40,11 +43,6 @@ const isAllowedPreviewOrigin = (origin) => {
     return false
   }
 }
-
-// Features of the page editor preview this storefront supports in addition to
-// the base protocol of MAKAIRA_PAGE_EDITOR_VERSION.
-// - element-click: a click on a content element opens its edit form in the editor
-const MAKAIRA_PAGE_EDITOR_CAPABILITIES = ['element-click']
 
 // Mouse movement in px between press and release from which on a click counts as a drag
 const DRAG_THRESHOLD = 5
@@ -183,7 +181,6 @@ export default class Index extends Component {
           source: 'makaira-bridge',
           action: 'responseVersion',
           version: MAKAIRA_PAGE_EDITOR_VERSION,
-          capabilities: MAKAIRA_PAGE_EDITOR_CAPABILITIES,
         },
         event.origin
       )
