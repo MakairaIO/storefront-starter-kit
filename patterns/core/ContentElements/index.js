@@ -20,7 +20,7 @@ import { useGlobalData } from '../../../utils'
 
 export default function ContentElements(props) {
   const { elements = [] } = props
-  const { selectedElement } = useGlobalData()
+  const { selectedElement, elementNames = {} } = useGlobalData()
 
   useEffect(() => {
     let element
@@ -61,7 +61,14 @@ export default function ContentElements(props) {
 
         return (
           <ErrorBoundary key={index}>
-            <div id={entry.id}>
+            <div
+              id={entry.id}
+              // Only the page editor preview knows elementNames. Elements missing in
+              // it (e.g. from a content snippet) can't be edited on this page.
+              className={
+                elementNames[entry.id] ? 'preview-editable' : undefined
+              }
+            >
               <Component {...entry.properties.content} name={entry.component} />
             </div>
           </ErrorBoundary>

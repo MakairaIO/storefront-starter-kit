@@ -7,7 +7,7 @@ import {
   BundlePage,
   HeaderWithProps,
 } from '../../frontend'
-import { BaseLayout } from '../../patterns'
+import { BaseLayout, PreviewEditTooltip } from '../../patterns'
 import {
   GlobalDataProvider,
   ConfigurationProvider,
@@ -41,6 +41,11 @@ const isAllowedPreviewOrigin = (origin) => {
   }
 }
 
+// Features of the page editor preview this storefront supports in addition to
+// the base protocol of MAKAIRA_PAGE_EDITOR_VERSION.
+// - element-click: a click on a content element opens its edit form in the editor
+const MAKAIRA_PAGE_EDITOR_CAPABILITIES = ['element-click']
+
 function NoIndexMeta() {
   return (
     <Head>
@@ -68,6 +73,12 @@ export default class Index extends Component {
       },
       isPreview: true,
       selectedElement: '',
+      // The editor is known, so clicks on elements can be sent to it
+      canEditElements: false,
+      // Element names from the editor (by element id), shown in the edit tooltip
+      elementNames: {},
+      // Hint of the edit tooltip in the editor's language, sent by the editor
+      editHint: '',
     }
   }
 
@@ -83,10 +94,40 @@ export default class Index extends Component {
 
   componentDidMount() {
     window.addEventListener('message', this.updateStateForPreview)
+    // Capture phase, so we see the click before components (e.g. links) handle it
+    document.addEventListener('click', this.handleElementClick, true)
   }
 
   componentWillUnmount() {
     window.removeEventListener('message', this.updateStateForPreview)
+    document.removeEventListener('click', this.handleElementClick, true)
+  }
+
+  /**
+   * Tells the makaira backend which content element was clicked, so it can
+   * open the edit form of that element.
+   *
+   * Links inside the element are blocked to keep the preview page, other
+   * interactive parts (buttons, sliders) keep working.
+   *
+   * @param event
+   */
+  handleElementClick = (event) => {
+    const element = event.target.closest?.('.preview-editable')
+    if (!element?.id || !this.editorOrigin) return
+
+    if (event.target.closest('a')) {
+      event.preventDefault()
+    }
+
+    window.parent.postMessage(
+      {
+        source: 'makaira-bridge',
+        action: 'element-clicked',
+        elementId: element.id,
+      },
+      this.editorOrigin
+    )
   }
 
   /**
@@ -110,11 +151,16 @@ export default class Index extends Component {
     // The makaira backend wants to know which version of the page editor preview
     // this storefront supports. We answer here with the set current version.
     if (action === 'reportVersion') {
+      // Remember the editor, element clicks are only sent back to it
+      this.editorOrigin = event.origin
+      this.setState({ canEditElements: true })
+
       event.source.postMessage(
         {
           source: 'makaira-bridge',
           action: 'responseVersion',
           version: MAKAIRA_PAGE_EDITOR_VERSION,
+          capabilities: MAKAIRA_PAGE_EDITOR_CAPABILITIES,
         },
         event.origin
       )
@@ -131,7 +177,12 @@ export default class Index extends Component {
         console.error(error)
       }
 
-      this.setState({ pageData, isPreview: true })
+      this.setState({
+        pageData,
+        isPreview: true,
+        elementNames: payload.elementNames ?? {},
+        editHint: payload.editHint ?? '',
+      })
       return
     }
 
@@ -141,7 +192,7 @@ export default class Index extends Component {
   }
 
   render() {
-    const { pageData } = this.state
+    const { pageData, canEditElements, elementNames, editHint } = this.state
     const { type, language } = pageData
 
     if (type === 'loading') {
@@ -171,6 +222,13 @@ export default class Index extends Component {
                   <PageComponent />
 
                   <FooterWithProps />
+
+                  {canEditElements && (
+                    <PreviewEditTooltip
+                      elementNames={elementNames}
+                      hint={editHint}
+                    />
+                  )}
                 </BaseLayout>
               </AbTestingProvider>
             </TranslationProvider>

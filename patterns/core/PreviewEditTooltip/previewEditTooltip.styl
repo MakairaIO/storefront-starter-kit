@@ -1,0 +1,26 @@
+// Tooltip next to the mouse pointer over content elements in the page editor preview
+.preview-edit-tooltip
+  position fixed
+  top 0
+  left 0
+  z-index var(--z-index-highest)
+  padding 0.4rem 0.8rem
+  border-radius 4px
+  background-color rgba(0, 0, 0, 0.8)
+  color #fff
+  font-size 1.2rem
+  white-space nowrap
+  pointer-events none
+  opacity 0
+  transition opacity 0.15s
+
+  &--visible
+    opacity 1
+
+  &__name
+    display block
+    font-weight var(--font-weight-semi-bold)
+
+    // No name known (e.g. older editor): only the hint is shown
+    &:empty
+      display none
