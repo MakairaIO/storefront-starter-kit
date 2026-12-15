@@ -7,7 +7,7 @@ import {
   BundlePage,
   HeaderWithProps,
 } from '../../frontend'
-import { BaseLayout } from '../../patterns'
+import { BaseLayout, PreviewEditTooltip } from '../../patterns'
 import {
   GlobalDataProvider,
   ConfigurationProvider,
@@ -27,7 +27,13 @@ const pageComponents = {
   'makaira-productgroup': DetailPage,
 }
 
-const MAKAIRA_PAGE_EDITOR_VERSION = '1.0'
+// Version of the page editor preview this storefront supports.
+// - 1.0: shows the page data sent by the editor
+// - 1.1: a click on a content element opens its edit form in the editor
+const MAKAIRA_PAGE_EDITOR_VERSION = '1.1'
+
+// Mouse movement in px between press and release from which on a click counts as a drag
+const DRAG_THRESHOLD = 5
 
 function NoIndexMeta() {
   return (
@@ -55,6 +61,12 @@ export default class Index extends Component {
       },
       isPreview: true,
       selectedElement: '',
+      // The editor is known, so clicks on elements can be sent to it
+      canEditElements: false,
+      // Element names from the editor (by element id), shown in the edit tooltip
+      elementNames: {},
+      // Hint of the edit tooltip in the editor's language, sent by the editor
+      editHint: '',
     }
   }
 
@@ -70,10 +82,60 @@ export default class Index extends Component {
 
   componentDidMount() {
     window.addEventListener('message', this.updateStateForPreview)
+    // Capture phase, so we see the click before components (e.g. links) handle it
+    document.addEventListener('click', this.handleElementClick, true)
+    document.addEventListener('pointerdown', this.rememberPointerStart, true)
   }
 
   componentWillUnmount() {
     window.removeEventListener('message', this.updateStateForPreview)
+    document.removeEventListener('pointerdown', this.rememberPointerStart, true)
+    document.removeEventListener('click', this.handleElementClick, true)
+  }
+
+  rememberPointerStart = (event) => {
+    this.pointerStart = { x: event.clientX, y: event.clientY }
+  }
+
+  /**
+   * The browser also fires a click at the end of a drag, e.g. when swiping a slider.
+   * Clicks by keyboard have no pointer position (detail is 0) and are never a drag.
+   */
+  isDrag = (event) => {
+    if (!this.pointerStart || event.detail === 0) return false
+
+    const { x, y } = this.pointerStart
+
+    return Math.hypot(event.clientX - x, event.clientY - y) > DRAG_THRESHOLD
+  }
+
+  /**
+   * Tells the makaira backend which content element was clicked, so it can
+   * open the edit form of that element.
+   *
+   * Links inside the element are blocked to keep the preview page, other
+   * interactive parts (buttons, sliders) keep working.
+   *
+   * @param event
+   */
+  handleElementClick = (event) => {
+    const element = event.target.closest?.('.preview-editable')
+    if (!element?.id || !this.editorOrigin) return
+
+    if (event.target.closest('a')) {
+      event.preventDefault()
+    }
+
+    if (this.isDrag(event)) return
+
+    window.parent.postMessage(
+      {
+        source: 'makaira-bridge',
+        action: 'element-clicked',
+        elementId: element.id,
+      },
+      this.editorOrigin
+    )
   }
 
   /**
@@ -97,6 +159,10 @@ export default class Index extends Component {
     // The makaira backend wants to know which version of the page editor preview
     // this storefront supports. We answer here with the set current version.
     if (action === 'reportVersion') {
+      // Remember the editor, element clicks are only sent back to it
+      this.editorOrigin = event.origin
+      this.setState({ canEditElements: true })
+
       event.source.postMessage(
         {
           source: 'makaira-bridge',
@@ -109,7 +175,12 @@ export default class Index extends Component {
       // Update the GlobalDataProvider when we receive new page data from the makaira backend.
     }
     if (action === 'update') {
-      this.setState({ pageData: payload.data, isPreview: true })
+      this.setState({
+        pageData: payload.data,
+        isPreview: true,
+        elementNames: payload.elementNames ?? {},
+        editHint: payload.editHint ?? '',
+      })
       return
     }
 
@@ -119,7 +190,7 @@ export default class Index extends Component {
   }
 
   render() {
-    const { pageData } = this.state
+    const { pageData, canEditElements, elementNames, editHint } = this.state
     const { type, language } = pageData
 
     if (type === 'loading') {
@@ -149,6 +220,13 @@ export default class Index extends Component {
                   <PageComponent />
 
                   <FooterWithProps />
+
+                  {canEditElements && (
+                    <PreviewEditTooltip
+                      elementNames={elementNames}
+                      hint={editHint}
+                    />
+                  )}
                 </BaseLayout>
               </AbTestingProvider>
             </TranslationProvider>
