@@ -72,7 +72,6 @@ export default {
   INCOMPATIBLE_PRODUCT: (product) =>
     `Product ${product} is not valid for this bundle`,
   NO_COMPONENT_AVAILABLE: 'Frontend component not implemented yet',
-  PREVIEW_CLICK_TO_EDIT: 'Click to edit it in the editor',
   RATINGS_HEADING: 'Ratings',
   NO_RATINGS: 'No ratings for this product.',
   RATINGS_LOADING: 'Ratings loading...',
