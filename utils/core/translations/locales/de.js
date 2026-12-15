@@ -78,6 +78,7 @@ export default {
   INCOMPATIBLE_PRODUCT: (product) =>
     `Produkt ${product} ist für dieses set nicht gültig`,
   NO_COMPONENT_AVAILABLE: 'Frontend-Komponente noch nicht implementiert',
+  PREVIEW_CLICK_TO_EDIT: 'Klicken, um es im Editor zu bearbeiten',
   RATINGS_HEADING: 'Bewertungen',
   NO_RATINGS: 'Keine Bewertungen für dieses Produkt vorhanden.',
   RATINGS_LOADING: 'Bewertungen werden geladen...',
