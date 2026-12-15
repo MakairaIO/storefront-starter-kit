@@ -46,6 +46,9 @@ const isAllowedPreviewOrigin = (origin) => {
 // - element-click: a click on a content element opens its edit form in the editor
 const MAKAIRA_PAGE_EDITOR_CAPABILITIES = ['element-click']
 
+// Mouse movement in px between press and release from which on a click counts as a drag
+const DRAG_THRESHOLD = 5
+
 function NoIndexMeta() {
   return (
     <Head>
@@ -96,11 +99,29 @@ export default class Index extends Component {
     window.addEventListener('message', this.updateStateForPreview)
     // Capture phase, so we see the click before components (e.g. links) handle it
     document.addEventListener('click', this.handleElementClick, true)
+    document.addEventListener('pointerdown', this.rememberPointerStart, true)
   }
 
   componentWillUnmount() {
     window.removeEventListener('message', this.updateStateForPreview)
+    document.removeEventListener('pointerdown', this.rememberPointerStart, true)
     document.removeEventListener('click', this.handleElementClick, true)
+  }
+
+  rememberPointerStart = (event) => {
+    this.pointerStart = { x: event.clientX, y: event.clientY }
+  }
+
+  /**
+   * The browser also fires a click at the end of a drag, e.g. when swiping a slider.
+   * Clicks by keyboard have no pointer position (detail is 0) and are never a drag.
+   */
+  isDrag = (event) => {
+    if (!this.pointerStart || event.detail === 0) return false
+
+    const { x, y } = this.pointerStart
+
+    return Math.hypot(event.clientX - x, event.clientY - y) > DRAG_THRESHOLD
   }
 
   /**
@@ -119,6 +140,8 @@ export default class Index extends Component {
     if (event.target.closest('a')) {
       event.preventDefault()
     }
+
+    if (this.isDrag(event)) return
 
     window.parent.postMessage(
       {
